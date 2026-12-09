@@ -131,3 +131,16 @@ git fetch /path/to/HPC_results.bundle refs/heads/<BRANCH> && git push origin FET
 6. 回答时报告实际读取的分支、提交、数据及未验证事项。分析结果不意味着修改源码；需要修改时先由用户明确授权。
 
 对于具体工程的路径、分支、提交、参数和算例身份，应在对应私有仓库或用户提供的实际终端信息中核实。本通用指南不代替项目级验证报告。
+
+### 7. 集群公共 Python 科研环境（venv）
+
+建立独立于各求解器工程的公共环境目录 `environment/`。Python 后处理、CSV/JSON/日志解析、数值数组运算、无界面科研绘图等兼容任务优先复用 `cfd_post_py36`。不因求解器版本升级而重复安装环境，不修改集群系统 Python，不将整个 venv 上传 GitHub。
+
+本项目已有集群实测基础：Python 3.6.8、NumPy 1.19.5、Matplotlib 3.3.4；R826 解析球体与倾斜椭球、FP32/FP64 单文件场、大小端及乱序谱元编号测试通过。这个记录不代表新公共路径已经部署，也不代表所有 CFD 二进制格式或真实大网格后处理已验收。
+
+- 详细规范：[environment/README.md](environment/README.md)。
+- 最小依赖：[environment/requirements/cfd_post_py36.txt](environment/requirements/cfd_post_py36.txt)。
+- 初始化与复用：[environment/bootstrap_py36.sh](environment/bootstrap_py36.sh)。
+- 环境自检：[environment/verify_py36.py](environment/verify_py36.py)。
+
+GPT / Codex 在新任务开始时先核实用户实际的公共环境路径和解释器；环境存在且通过检查则直接使用，只有缺失或不兼容时才提出独立新建方案。普通 Python 后处理不需要随意加载 MPI、Intel、CUDA 环境。正式后处理使用已授权 CPU 队列，在提交脚本中指定已验证 Python 的绝对路径。用户的集群账户、实际绝对路径、私有源码和数据继续由具体工程核实，不写入本公开仓库。

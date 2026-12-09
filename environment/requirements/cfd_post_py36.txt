@@ -1,0 +1,4 @@
+# Direct dependencies verified in an existing PKU Python 3.6.8 venv.
+# This is NOT a complete pip freeze of the cluster environment.
+numpy==1.19.5
+matplotlib==3.3.4
