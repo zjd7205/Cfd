@@ -32,12 +32,29 @@ Fine-grained PAT 管理页面：https://github.com/settings/personal-access-toke
 
 ### 3. 已验证的单行 Git 命令
 
+**强制规则（2026-12-12）：** 集群端每次 GitHub 源码下载（clone、fetch、pull）、科研数据下载或上传（push）前，先使用 `curl -4` 检查 IPv4 HTTPS 连通性。生成 Linux 操作指令时，把检查与实际 Git 命令通过 `&&` 串联在同一行；检查失败则停止，不继续尝试 Git 传输。直接下载 GitHub 原始文件时同样使用 `curl -4`，并保留 HTTP 失败检查与超时设置。
+
+标准连通性检查：
+
+```bash
+curl -4 -fI --connect-timeout 15 --max-time 30 https://github.com
+```
+
+已有仓库下载指定分支的标准形式：
+
+```bash
+curl -4 -fI --connect-timeout 15 --max-time 30 https://github.com && GIT_ASKPASS= SSH_ASKPASS= GIT_TERMINAL_PROMPT=1 git -c credential.helper= -c http.version=HTTP/2 fetch origin refs/heads/<BRANCH>
+```
+
+下载后必须核对固定 Commit（`git rev-parse HEAD` 或 `git -C <LOCAL_DIR> rev-parse HEAD`），再准备算例并提交计算。公共网页 HTTP 200 只表明当时 IPv4 HTTPS 请求成功；不保证随后 Git 传输、私有仓库认证或 Git 本身使用 IPv4。遇到连接超时，先复查网络，不修改 PAT、求解器环境、MPI 或全局 Git 配置，不关闭 TLS 校验。
+
+
 以下 `<OWNER>`、`<REPO>`、`<BRANCH>`、`<LOCAL_DIR>`、`<DATA_DIR>` 为占位符，执行前应由 GPT 根据当前项目的真实信息替换，不要直接复制占位符。
 
 关闭集群图形 askpass，并避免使用错误的凭据缓存：
 
 ```bash
-GIT_ASKPASS= SSH_ASKPASS= GIT_TERMINAL_PROMPT=1 git -c credential.helper= -c http.version=HTTP/2 clone --depth 1 --single-branch -b <BRANCH> https://<OWNER>@github.com/<OWNER>/<REPO>.git <LOCAL_DIR>
+curl -4 -fI --connect-timeout 15 --max-time 30 https://github.com && GIT_ASKPASS= SSH_ASKPASS= GIT_TERMINAL_PROMPT=1 git -c credential.helper= -c http.version=HTTP/2 clone --depth 1 --single-branch -b <BRANCH> https://<OWNER>@github.com/<OWNER>/<REPO>.git <LOCAL_DIR>
 ```
 
 ```bash
@@ -61,7 +78,7 @@ git add <DATA_DIR> && git commit -m 'Archive HPC calculation results'
 **实际成功的上传方式（HTTP/2）：**
 
 ```bash
-GIT_ASKPASS= SSH_ASKPASS= GIT_TERMINAL_PROMPT=1 git -c credential.helper= -c http.version=HTTP/2 push origin <BRANCH>
+curl -4 -fI --connect-timeout 15 --max-time 30 https://github.com && GIT_ASKPASS= SSH_ASKPASS= GIT_TERMINAL_PROMPT=1 git -c credential.helper= -c http.version=HTTP/2 push origin <BRANCH>
 ```
 
 Password 处输入具备目标仓库写权限的 PAT。上传成功后给 GPT 最终提交 SHA；GPT 仍需独立核对远端分支。不要仅凭本地 commit 宣称数据已上传。
@@ -78,19 +95,19 @@ Password 处输入具备目标仓库写权限的 PAT。上传成功后给 GPT �
 检查公共 HTTPS：
 
 ```bash
-curl -I --connect-timeout 10 --max-time 20 https://github.com && curl -I --connect-timeout 10 --max-time 20 https://api.github.com
+curl -4 -fI --connect-timeout 15 --max-time 30 https://github.com && curl -4 -fI --connect-timeout 15 --max-time 30 https://api.github.com
 ```
 
 公共网页 200 只代表该请求可达，不代表 Git 私有仓库接口正常。进一步测试认证后的写入服务发现接口（输入 PAT）：
 
 ```bash
-curl --http2 -u <OWNER> --connect-timeout 10 --max-time 30 -o /dev/null -w 'HTTP %{http_code}\n' 'https://github.com/<OWNER>/<REPO>.git/info/refs?service=git-receive-pack'
+curl -4 --http2 -u <OWNER> --connect-timeout 10 --max-time 30 -o /dev/null -w 'HTTP %{http_code}\n' 'https://github.com/<OWNER>/<REPO>.git/info/refs?service=git-receive-pack'
 ```
 
 现场实测账号密码得到 401、正确 PAT 得到 200，随后直接 Git push 成功。HTTP 200 不保证后续数据传输一定成功。HTTP/2 曾出现瞬时超时；不能据此断言 HTTP/1.1 或 HTTP/2 存在固有问题。
 
 ```bash
-GIT_ASKPASS= SSH_ASKPASS= GIT_TERMINAL_PROMPT=1 git -c credential.helper= -c http.version=HTTP/2 ls-remote origin
+curl -4 -fI --connect-timeout 15 --max-time 30 https://github.com && GIT_ASKPASS= SSH_ASKPASS= GIT_TERMINAL_PROMPT=1 git -c credential.helper= -c http.version=HTTP/2 ls-remote origin
 ```
 
 ```bash
@@ -106,7 +123,7 @@ git bundle create ../HPC_results.bundle refs/heads/<BRANCH> && git bundle verify
 在有目标私有仓库访问权的本地工作副本中：
 
 ```bash
-git fetch /path/to/HPC_results.bundle refs/heads/<BRANCH> && git push origin FETCH_HEAD:refs/heads/<BRANCH>
+git fetch /path/to/HPC_results.bundle refs/heads/<BRANCH> && curl -4 -fI --connect-timeout 15 --max-time 30 https://github.com && git push origin FETCH_HEAD:refs/heads/<BRANCH>
 ```
 
 确认远端没有冲突及提交可以快进；不要 force push。这是备用方案，本次实际采用直接 HTTPS 上传。
