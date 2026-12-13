@@ -1,6 +1,11 @@
 # Cfd
 Some vibe-coding CFD works
 
+## 多模型协作流程
+
+- [多模型 Task 与规则草案](workflow/MULTI_MODEL_TASK.md)：Carbon 提出方案，GPT 编写执行任务，Codex 实施，GPT 验收，再由 Neon 检阅事实、Carbon 分析下一轮。
+- 当前为 **v0.1 任务稿，待 Gemini 改善可读性后核对并更新正式规则**。包含报告与主要数据要求、验收卡、Neon Prompt 1、Carbon Prompt 2 和上下文节约约定。
+
 ## PKU-HPC / GitHub：集群连接与科研数据读取指南
 
 > 通用工作说明，供后续 GPT / Codex 对话先行读取。适用于多个 CFD 工程，不限定某一求解器。最后一次成功验证：2026-12-09。
