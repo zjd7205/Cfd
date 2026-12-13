@@ -1,6 +1,14 @@
 # Cfd
 Some vibe-coding CFD works
 
+## GPU / HPC 学习与研究
+
+- [学习入口](learning/README.md)：现有积累、协作方式与同步规则。
+- [培养计划 v2](learning/PLAN.md)：课题牵引的 GPU 应用分析与性能优化，首期 2026-12-14—2027-01-10。
+- [当前进度](learning/PROGRESS.md)：已完成、待核验与下一步。
+- [文献索引](learning/gpu_hpc/READING.md)与[当前任务](learning/gpu_hpc/TASK.md)。
+
+
 ## 多模型协作流程
 
 - [多模型 Task 与规则草案](workflow/MULTI_MODEL_TASK.md)：Carbon 提出方案，GPT 编写执行任务，Codex 实施，GPT 验收，再由 Neon 检阅事实、Carbon 分析下一轮。
@@ -166,3 +174,4 @@ git fetch /path/to/HPC_results.bundle refs/heads/<BRANCH> && curl -4 -fI --conne
 - 环境自检：[environment/verify_py36.py](environment/verify_py36.py)。
 
 GPT / Codex 在新任务开始时先核实用户实际的公共环境路径和解释器；环境存在且通过检查则直接使用，只有缺失或不兼容时才提出独立新建方案。普通 Python 后处理不需要随意加载 MPI、Intel、CUDA 环境。正式后处理使用已授权 CPU 队列，在提交脚本中指定已验证 Python 的绝对路径。用户的集群账户、实际绝对路径、私有源码和数据继续由具体工程核实，不写入本公开仓库。
+
