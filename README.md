@@ -13,6 +13,7 @@ Some vibe-coding CFD works
 
 - [多模型 Task 与规则草案](workflow/MULTI_MODEL_TASK.md)：Carbon 提出方案，GPT 编写执行任务，Codex 实施，GPT 验收，再由 Neon 检阅事实、Carbon 分析下一轮。
 - 当前为 **v0.1 任务稿，待 Gemini 改善可读性后核对并更新正式规则**。包含报告与主要数据要求、验收卡、Neon Prompt 1、Carbon Prompt 2 和上下文节约约定。
+- [Antigravity App（Windows）连接本机 Codex CLI 指南](environment/codex_mcp/README.md)：一键安装 `2479767779/antigravity-codex-mcp`（等效 `--yolo` 配置与验证脚本），配合 [`.agents/rules/AGENTS.md`](.agents/rules/AGENTS.md) 落实 Carbon 省额度委派。
 
 ## PKU-HPC / GitHub：集群连接与科研数据读取指南
 
