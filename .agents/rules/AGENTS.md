@@ -1,3 +1,8 @@
+---
+trigger: manual
+description: 'Legacy detailed Codex delegation guide; the root AGENTS.md is the always-on rule.'
+---
+
 # Antigravity + Codex MCP 协作与省额度规则
 
 本规则适用于在 Antigravity（尤其是 Gemini 4 Carbon）中打开本仓库时的工作流，目标是在保证工程质量与可追溯性的前提下，把高成本推理集中在设计、边界判断与按需验收，把多文件编码、命令执行、构建测试和重复调试交给本机 `codex` MCP（复用本机 ChatGPT 账号已登录的 Codex CLI）。
