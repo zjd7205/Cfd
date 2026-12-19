@@ -1,0 +1,10 @@
+__pycache__/
+.venv/
+site.json
+*.pdf
+*.sqlite3*
+*.csv
+*.log
+.env*
+pdf/
+text/

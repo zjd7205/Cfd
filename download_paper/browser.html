@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>论文浏览器 · DOI 检索</title>
+<style>
+:root{--ink:#162f43;--sub:#4e6676;--teal:#096957;--light:#e6f3ed;--line:#d6e0e2;--white:#fff;--blue:#1b485f}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f5;color:var(--ink);font:14px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1160px;margin:auto;padding:20px clamp(14px,3.5vw,40px) 34px}
+header,.flex,.actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header,.spread{justify-content:space-between}
+header{padding:0 0 15px}
+.brand{font-size:11px;font-weight:750;color:var(--teal);letter-spacing:2px}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.3}h2{font-size:16px;line-height:1.5}
+small,.hint,footer,summary{color:var(--sub);font-size:13px}
+.path{font:12px/1.55 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;max-width:430px;color:var(--sub)}
+section,.panel{background:var(--white);border:1px solid var(--line);border-radius:13px;padding:16px 19px}
+button,input,select{font:inherit;padding:7px 11px;color:inherit;border:1px solid #b9cbd1;border-radius:7px;background:white;max-width:100%}
+button{font-size:14px;cursor:pointer;white-space:nowrap;font-weight:560}
+button:hover:not(:disabled){border-color:var(--teal);background:var(--light);color:var(--teal)}
+button:disabled{opacity:.55;cursor:not-allowed}
+button.primary{color:white;background:var(--teal);border-color:var(--teal)}
+button.primary:hover:not(:disabled){background:#024e40;color:white}
+button.sub{background:#eff5f7;border-color:#d6e6eb;color:var(--blue)}
+:focus-visible{outline:3px solid #d5a051;outline-offset:2px}
+input{min-width:0}input::placeholder{color:#758697}input[type=checkbox]{accent-color:var(--teal);margin:0 7px 0 0}
+input.grow,.grow{flex:1;min-width:0}
+.query{background:var(--ink);border:0;color:#fff;padding:15px 20px}
+.query label{font-size:16px;font-weight:650}
+.query input{color:var(--ink);font:16px/1.5 ui-monospace,Consolas,monospace;padding:9px 13px;border:0}
+.query .hint{color:#c2d9df}
+#message{margin-top:8px;color:#e1f3f2;overflow-wrap:anywhere}
+#message.error{color:#ffdaad}
+#message:before{content:"";display:inline-block;width:8px;height:8px;margin:0 9px 1px 0;border-radius:100%;background:#86dbc1}
+#message.error:before{background:#ffbd76}
+[aria-busy=true] #message:before{background:#ffdf7e}
+.grid{display:grid;grid-template-columns:minmax(0, .82fr) minmax(0,1.28fr);gap:14px;margin:14px 0}
+.left{display:flex;flex-direction:column;gap:14px;min-width:0}
+.left section{flex:1}.num{display:inline-block;color:var(--teal);background:var(--light);padding:3px 7px;margin-right:8px;border-radius:6px;font:700 13px/1.5 ui-monospace,monospace}
+.route{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px}
+.route+.route{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.route p,.desc{margin-top:5px}
+.actions{margin-top:11px}.actions.tight{margin-top:7px}
+#site{width:100%}
+details{margin:7px 0}summary{cursor:pointer}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:7px 0}
+.options label{font-size:13px;color:var(--sub)}.options input{display:block;width:100%;margin-top:5px}
+.divider{border-top:1px solid var(--line);margin-top:13px;padding-top:10px}
+.check{display:block;margin-top:8px;font-size:13px;color:var(--sub);cursor:pointer}
+#candidates{margin-top:9px;background:#f3f9f6;padding:10px;border-radius:8px}
+#choice{width:100%;margin-top:5px}#choiceLabel{overflow-wrap:anywhere;font-size:13px;color:var(--sub)}
+.badge{font-size:12px;color:var(--sub);background:#eff3f5;padding:3px 8px;border-radius:5px}
+.badge.on{background:var(--light);color:var(--teal)}
+#totals{font-size:13px;color:var(--teal);font-weight:600}
+#table{margin-top:12px;overflow-y:auto;max-height:480px}
+table{border-collapse:collapse;width:100%;text-align:left;table-layout:fixed}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+th{font-size:13px;background:#f0f5f6;color:var(--sub);position:sticky;top:0}
+th:first-child{width:35%}th:nth-child(2){width:24%}th:last-child{width:103px}
+td{font-size:13px}td small{display:block;font-size:12px}
+td button{padding:5px 9px;font-size:13px}
+button.doi{padding:0;border:0;background:transparent;color:var(--teal);font:600 13px/1.65 ui-monospace,Consolas,monospace;text-align:left;white-space:normal;overflow-wrap:anywhere}
+button.doi:hover{text-decoration:underline}
+.empty{text-align:center;color:var(--sub);padding:20px 5px}
+footer{margin-top:12px}
+@media(max-width:880px){.grid{grid-template-columns:1fr}.route{grid-template-columns:1fr auto}.path{max-width:280px}}
+@media(max-width:590px){
+  main{padding-top:14px}.query,section,.panel{padding:14px}
+  .route,.options{grid-template-columns:1fr}.route button{justify-self:start}
+  .query input.grow{flex:1 0 100%;font-size:14px}
+  .actions>*{font-size:13px}#filterText{width:100%;flex:1 0 100%}
+  table,tbody,tr,td{display:block}thead{display:none}tr{padding:9px 0;border-top:1px solid var(--line)}
+  td{border:none;padding:2px 0}
+  .path{max-width:100%;flex:1 0 100%}
+}
+</style>
+</head>
+<body>
+<main id="app" aria-busy="true">
+<header>
+  <div><div class="brand">PAPER DESK</div><h1>论文浏览器</h1></div>
+  <div class="flex"><span class="path" id="root"></span><button data-action="folder">打开文献目录</button></div>
+</header>
+<section class="query">
+  <div class="flex">
+    <label for="doi">DOI</label>
+    <input class="grow" id="doi" autocomplete="off" spellcheck="false" placeholder="输入 DOI 或 https://doi.org/…">
+    <button id="copy">复制 DOI</button>
+  </div>
+  <p role="status" aria-live="polite" id="message">正在连接本机程序。请通过启动脚本打开本页。</p>
+</section>
+<div class="grid">
+  <div class="left">
+    <section>
+      <div class="route">
+        <div><h2><span class="num">01</span>北大期刊访问</h2><p class="hint">在专用 Firefox 确认机构权限。</p></div>
+        <button data-action="pku">打开期刊 ↗</button>
+      </div>
+      <div class="route">
+        <div><h2><span class="num">02</span>ResearchGate</h2><p class="hint">在搜索框粘贴 DOI，自行查看或申请。</p></div>
+        <button data-action="rg">复制并打开 ↗</button>
+      </div>
+      <div class="actions tight">
+        <button data-action="carsi">校外 CARSI ↗</button>
+        <button data-action="ill">文献传递 ↗</button>
+      </div>
+    </section>
+    <section>
+      <div class="flex spread"><h2>登记结果</h2><button class="sub" data-action="import">导入本地 PDF</button></div>
+      <p class="hint desc">已手动下载可直接导入。仍缺 PDF时填写原因，方便后续补查。</p>
+      <div class="actions">
+        <input class="grow" id="note" aria-label="缺文原因" placeholder="例如，已向作者申请" autocomplete="off">
+        <button data-action="missing">登记缺文</button>
+      </div>
+    </section>
+  </div>
+  <section>
+    <div class="flex spread"><h2><span class="num">03</span>站内 DOI 搜索</h2><span id="active" class="badge">未打开站点</span></div>
+    <p class="hint desc">填写固定首页。搜索时在站内输入 DOI，无需拼接网址。需登录时先点「仅打开」，在新的临时窗口自行登录。退出整个工具后清除临时会话。</p>
+    <div class="actions tight">
+      <input class="grow" type="url" id="site" aria-label="检索首页网址" autocomplete="off" spellcheck="false" placeholder="https://…  不含令牌或账号信息">
+      <button data-action="save">保存配置</button>
+      <button data-action="open">仅打开 ↗</button>
+    </div>
+    <details>
+      <summary>指定搜索框和提交按钮（可选）</summary>
+      <div class="options">
+        <label>输入框 CSS 选择器<input id="selector" spellcheck="false" autocomplete="off" placeholder="留空自动识别"></label>
+        <label>提交按钮 CSS 选择器<input id="submit" spellcheck="false" autocomplete="off" placeholder="留空按回车"></label>
+      </div>
+    </details>
+    <label class="check"><input id="allowed" type="checkbox" autocomplete="off">我已确认该站点允许自动检索。</label>
+    <div class="actions tight">
+      <button data-action="search" class="primary">保存并搜索 DOI</button>
+      <button data-action="focused">在已聚焦的框中重填</button>
+    </div>
+    <div class="divider">
+      <p class="hint">登录后或未识别时，点击站点内的 DOI 搜索框，保留窗口并回此页重填。打开目标论文后再扫描 PDF 链接。</p>
+      <div class="actions tight"><button data-action="scan">扫描结果页 PDF</button></div>
+      <div id="candidates" hidden>
+        <label for="choice">选择要下载的文件</label>
+        <select id="choice"></select><p id="choiceLabel"></p>
+        <label class="check"><input type="checkbox" id="permit" autocomplete="off">我已确认所选论文与 DOI 对应，且允许自动下载。</label>
+        <div class="actions tight"><button data-action="download" class="primary">下载所选 PDF</button></div>
+      </div>
+    </div>
+  </section>
+</div>
+<section>
+  <div class="flex spread">
+    <div class="flex"><h2>本地文献</h2><span id="totals"></span></div>
+    <div class="flex">
+      <input id="filterText" class="grow" aria-label="搜索记录" placeholder="筛选 DOI、来源或备注" autocomplete="off">
+      <select id="filter" aria-label="按文件状态筛选">
+        <option value="all">全部记录</option><option value="missing">缺 PDF</option>
+        <option value="pdf">有 PDF</option><option value="text">已导出文本</option>
+      </select>
+      <button data-action="refresh">刷新</button>
+    </div>
+  </div>
+  <div id="table">
+    <table>
+      <thead><tr><th>DOI · 点击回填</th><th>状态 / 来源</th><th>备注</th><th>正文</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="empty" id="empty">暂无记录</p>
+  </div>
+</section>
+<footer>文献与配置留在本机。请核对题名、版本和页码，确认许可后再将内容提供给其他服务。</footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let state = {rows:[], candidates:[], active:false};
+let ready = false, busy = true, queued = null, last = null;
+let candidateDOI = '', configDirty = false, copyFailed = false;
+const config = () => ({site:$('site').value.trim(), selector:$('selector').value.trim(), submit:$('submit').value.trim()});
+const current = () => $('doi').value.trim();
+function message(value, error=false) {
+  $('message').textContent = value;
+  $('message').classList.toggle('error', !!error);
+}
+function locks() {
+  $('app').setAttribute('aria-busy',String(busy));
+  for (const b of document.querySelectorAll('button')) {
+    const a = b.dataset.action;
+    const needsSite = ['focused','scan','download'].includes(a);
+    const needsConsent = needsSite || a === 'search';
+    b.disabled = busy || (needsConsent && !$('allowed').checked) ||
+      (needsSite && (!state.active || configDirty)) ||
+      (a === 'download' && (!$('permit').checked || !state.candidates.length || candidateDOI !== current()));
+  }
+  for (const id of ['doi','site','selector','submit','note','allowed','permit','choice']) $(id).disabled = busy;
+}
+function cell(row,value) {
+  const c = document.createElement('td');
+  c.textContent = value || ''; row.append(c); return c;
+}
+function renderRows() {
+  const list = $('rows'), q = $('filterText').value.toLowerCase().trim(), mode = $('filter').value;
+  const missing = state.rows.filter(r => !r.pdf).length;
+  $('totals').textContent = '共 '+state.rows.length+' 篇 · 缺 PDF '+missing+' 篇';
+  const frag = document.createDocumentFragment();
+  let shown = 0;
+  for (const r of state.rows) {
+    if ((mode==='missing' && r.pdf) || (mode==='pdf' && !r.pdf) || (mode==='text' && !r.text)) continue;
+    if (q && ![r.doi,r.source,r.note,r.status].join(' ').toLowerCase().includes(q)) continue;
+    const tr = document.createElement('tr'), b = document.createElement('button');
+    b.className = 'doi'; b.textContent = r.doi;
+    b.onclick = () => {
+      $('doi').value = r.doi; $('note').value = r.pdf ? '' : (r.note || '');
+      clearChoice(); $('doi').focus(); $('doi').scrollIntoView({block:'center'});
+      message('已回填 DOI。可选择入口重新查询或导入文件。');
+    };
+    cell(tr).append(b);
+    const sub = document.createElement('small'); sub.textContent = r.source;
+    cell(tr,r.status).append(sub); cell(tr,r.note);
+    const action = cell(tr, r.text ? '已导出' : (!r.pdf ? '—' : ''));
+    if (r.pdf && !r.text) {
+      const extract = document.createElement('button'); extract.textContent = '按页导出';
+      extract.onclick = () => enqueue({action:'extract',doi:r.doi});
+      action.append(extract);
+    }
+    frag.append(tr); shown++;
+  }
+  list.replaceChildren(frag); $('empty').hidden = shown > 0;
+  $('empty').textContent = state.rows.length ? '没有符合筛选条件的记录。' : '尚无记录。输入 DOI，选择访问入口或导入已有 PDF。';
+  locks();
+}
+function clearChoice() {
+  candidateDOI = ''; $('permit').checked = false; $('candidates').hidden = true;
+  locks();
+}
+function showChoice() {
+  $('permit').checked = false;
+  $('choiceLabel').textContent = $('choice').selectedOptions[0]?.textContent || '';
+  locks();
+}
+function enqueue(obj) {
+  if (!ready || busy) return;
+  last = obj; queued = obj; busy = true;
+  message('本机正在处理，请稍候…'); locks();
+}
+window.takeAction = () => {if (!ready) return 'reset'; const a=queued; queued=null; return a;};
+window.updateState = obj => {
+  const first = !ready, a = last?.action;
+  state = obj; ready = true; busy = false; last = null; queued = null;
+  if (first || (['save','open','search'].includes(a) && (!obj.error ||
+      ['site','selector','submit'].every(k=>$(k).value.trim()===obj[k])))) {
+    for (const k of ['site','selector','submit']) $(k).value = obj[k] || '';
+    configDirty = false;
+  }
+  if (first && !current()) $('doi').value = obj.doi || '';
+  if (!obj.error && a==='missing') $('note').value = '';
+  $('root').textContent = obj.root;
+  $('active').textContent = obj.active ? '站点已打开' : '未打开站点';
+  $('active').classList.toggle('on',!!obj.active);
+  const refreshed = !obj.error && ['search','focused','scan'].includes(a);
+  if (refreshed || first) candidateDOI = current();
+  if (!obj.active || ['save','open','download'].includes(a) || !obj.candidates.length) candidateDOI = '';
+  $('choice').replaceChildren();
+  for (const c of obj.candidates) $('choice').add(new Option(c.label,String(c.index)));
+  $('candidates').hidden = !candidateDOI || candidateDOI!==current() || configDirty;
+  showChoice(); renderRows();
+  message(obj.message || (obj.error ? '操作失败，请检查设置。' : '就绪，请输入 DOI。'),obj.error);
+  if (a==='rg' && copyFailed && !obj.error) copyHint();
+};
+function copyHint() {
+  const field=$('doi');
+  field.focus(); field.select();
+  message('浏览器未授予剪贴板权限，请按 Ctrl+C 复制 DOI，再到 ResearchGate 粘贴。',true);
+};
+async function copyDOI(quiet=false) {
+  let s = current().replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi\s*[:：]\s*)/i,'');
+  if (/^https?:/i.test(current())) {
+    try { s = decodeURIComponent(s.split(/[?#]/)[0]); } catch { return message('请检查 DOI 链接。',true); }
+  }
+  if (!s) return message('请先输入 DOI。',true);
+  copyFailed = false;
+  try { await navigator.clipboard.writeText(s); if (!quiet) message('已复制 DOI。'); }
+  catch { copyFailed=true; if (!quiet || (!busy && ready)) copyHint(); }
+}
+function run(action) {
+  if (busy) return;
+  const obj = {action,doi:current()};
+  if (!obj.doi && !['save','folder','refresh','carsi','ill'].includes(action)) {
+    $('doi').focus(); return message('请先输入 DOI。', true);
+  }
+  if (['save','open','search'].includes(action)) {
+    Object.assign(obj,config());
+    try {
+      const u = new URL(obj.site);
+      if (u.protocol!=='https:' || u.username || u.password) throw Error();
+    } catch { $('site').focus(); return message('请填写完整的 HTTPS 检索首页，不要包含账号或密码。', true); }
+  }
+  if (action==='missing') obj.note = $('note').value.trim();
+  if (action==='download') {
+    if (!$('permit').checked || candidateDOI!==current() || !$('choice').value) return;
+    obj.index = Number($('choice').value);
+  }
+  enqueue(obj);
+  if (action==='rg') copyDOI(true);
+}
+for (const b of document.querySelectorAll('button[data-action]')) b.onclick = () => run(b.dataset.action);
+$('copy').onclick = () => copyDOI();
+$('doi').oninput = () => { $('note').value=''; clearChoice(); };
+for (const id of ['site','selector','submit']) $(id).oninput = () => {
+  configDirty = true; $('allowed').checked=false; clearChoice();
+};
+$('filterText').oninput=renderRows; $('filter').onchange=renderRows;
+$('allowed').onchange=() => { $('permit').checked=false; locks(); };
+$('choice').onchange=showChoice; $('permit').onchange=locks;
+locks();
+</script>
+</body>
+</html>

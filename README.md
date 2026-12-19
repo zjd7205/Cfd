@@ -1,6 +1,10 @@
 # Cfd
 Some vibe-coding CFD works
 
+## 论文查找与全文核对
+
+- [GPT 与 Codex 阅读流程](PAPER_ACCESS.md) · [Windows 论文浏览器与三种访问方式](download_paper/README.md)
+
 ## GPU / HPC 学习与研究
 
 - [学习入口](learning/README.md)：现有积累、协作方式与同步规则。

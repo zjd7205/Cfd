@@ -1,0 +1,4 @@
+# Clash Verge Rev 的「编辑规则」片段。已有 prepend 时只追加列表中的一条。
+# 仅在专用 Firefox 应走本地出口时启用。所有 Firefox 窗口都会受影响。
+prepend:
+  - PROCESS-NAME,firefox.exe,DIRECT
