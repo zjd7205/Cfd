@@ -31,7 +31,9 @@ Some vibe-coding CFD works
 
 ### 2. GitHub 私有仓库认证（集群实测有效）
 
-本次 SSH clone 在集群失败，HTTPS + Personal Access Token（PAT，用户有时称 API）成功。GitHub HTTPS 的 Password 提示必须输入 PAT，而不是账号登录密码。
+2026-12-19 已通过 GitHub SSH 账号认证。后续优先查阅 [SSH-github.md](SSH-github.md)，按其中的步骤登录、切换 Git 传输方式并追加故障记录。大文件推送需另行核对远端提交。
+
+2026-12-09 曾遇到 SSH 克隆失败，当时使用 HTTPS + Personal Access Token（PAT）成功。GitHub HTTPS 的 Password 提示必须输入 PAT，而不是账号登录密码。
 
 Fine-grained PAT 管理页面：https://github.com/settings/personal-access-tokens
 
