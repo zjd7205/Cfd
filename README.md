@@ -3,7 +3,8 @@ Some vibe-coding CFD works
 
 ## 论文查找与全文核对
 
-- [GPT 与 Codex 阅读流程](PAPER_ACCESS.md) · [Windows 论文浏览器与三种访问方式](download_paper/README.md)
+- [GPT 与 Codex 阅读流程](PAPER_ACCESS.md) · [服务器与 Windows 访问方式](download_paper/README.md)
+- 按课题维护 [paper_list.md](download_paper/templates/paper_list.md) 和 [paper_lack.md](download_paper/templates/paper_lack.md)。先查已有证据，读后登记，在对话中提醒待补项。见[清单工具](download_paper/paper_index.py)。
 
 ## GPU / HPC 学习与研究
 

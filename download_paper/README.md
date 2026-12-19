@@ -4,6 +4,54 @@
 
 GPT 或 Codex 执行第三入口时，使用 [paper_server.py](paper_server.py)。服务器从脚本第 2 行读取固定检索页，在站内按 DOI 提交单篇查询，不访问用户电脑的 site.json。安装条件、授权范围和结果核对见 [PAPER_ACCESS.md 第 3 节](../PAPER_ACCESS.md)。仓库是公开的，配置中不得放账号、令牌或私有链接。
 
+## 按项目维护已读和待补清单
+
+GPT 或 Codex 在执行[论文流程](../PAPER_ACCESS.md)时维护清单。用户只需指定课题，或在对话中补交所缺文献。下载成功后还要核对正文，下载器不会直接把 PDF 标成已读。
+
+| 每个课题各一份 | 何时更新 |
+|---|---|
+| [paper_list.md](templates/paper_list.md) | 读到正文并核对证据后，记题名、DOI、版本入口、页码、图表和限制。下次先从这里查。 |
+| [paper_lack.md](templates/paper_lack.md) | 明确缺全文、章节、附件、终版或待核验，写出具体所需材料和理由。用户补齐并复核后再移除。 |
+
+### 给执行任务的 GPT / Codex
+
+先读取目标仓库与分支上对应课题的两表，文件已存在时务必在最新副本上操作。可以直接用 GitHub 工具编辑 Markdown，或在服务器运行 [paper_index.py](paper_index.py)。此脚本仅用 Python 标准库，在本次任务的工作副本内读写，不联网、不上传。无需用户在个人电脑运行。
+
+下例在 Cfd 根目录执行。将 `TASK` 换成目标项目的课题目录，将 `BATCH` 换成仓库外本次变动的 UTF-8 JSON 文件。已有两表时从 `check` 开始。没有变动时只运行 `check` 和 `remind`。
+
+```bash
+set -e
+TASK="../project/docs/topic"
+BATCH="../changes.json"
+APP="download_paper/paper_index.py"
+python3 -B "$APP" "$TASK" init
+python3 -B "$APP" "$TASK" check
+python3 -B "$APP" "$TASK" apply "$BATCH"
+python3 -B "$APP" "$TASK" check
+python3 -B "$APP" "$TASK" remind
+```
+
+`init` 只补建缺少的表。每个条目的五个字符串按对应表头排列，日期用 YYYY-MM-DD。下例仅演示格式，示例题名和 DOI 不用于真实检索。
+
+```json
+[
+  {
+    "read": ["10.1234/example", "示例论文 · 甲", "[作者稿](https://example.org/manuscript)", "第 6 页表 2，条件仅适用于层流", "2026-12-20"],
+    "lack": ["10.1234/example", "示例论文 · 甲", "待补终版", "已核作者稿，补期刊版以复核表 2 的单位", "2026-12-20"]
+  },
+  {
+    "lack": ["ref:author-book-ed2", "示例书 · 乙 · 第 2 版", "缺章节", "补第 4 章第 81–88 页，核入口边界条件", "2026-12-20"]
+  }
+]
+```
+
+- 单条可仅有 `read` 或 `lack`。两者都有时标识要一致。允许的缺口为「缺全文」「缺章节」「缺附件」「待补终版」「待核验」。同表标识唯一，支持 DOI、`ISBN:`、`arXiv:`、`ref:`。同一书不同版次分开登记。
+- 相同记录重复执行会保留原行。更新已有行时，先合并旧证据和新证据，再在该项中加 `"replace": true`。只补齐一部分时，把剩余需求写回 `lack`。全补齐时，在只含 `read` 的记录上加 `"resolve": true`，如原行有改动也加 `"replace": true`。工具不会自行判断用户的补件是否完整。
+- 手写说明放在 `<!-- papers:start -->` 和 `<!-- papers:end -->` 区域以外。若旧文件不含标记，先阅读旧内容，保留笔记并合并进模板，禁止直接覆盖。单元格使用单行文字，链接避免含访问凭据或临时下载参数。
+- 提交前检查差异，按目标仓库规则同步两表和获准归档的原件，按提交号回读。回复用户时根据 `remind` 列出仍需补交的项目，优先列影响本题的缺口。提交不含临时 JSON、下载日志或认证信息。工具无定时提醒功能。
+
+清单工具独立测试可在 `download_paper/` 目录执行 `python3 -B -m unittest test_paper_index -v`，不需要浏览器或站点账号。
+
 ## Windows 桌面版
 
 以下说明适用于在 Windows 本机运行的控制页。用 Firefox 处理学校与 ResearchGate 访问，用 Edge 或 Chrome 的独立窗口在用户指定的网站内输入 DOI、查找 PDF。程序不监听网络端口，不读取系统浏览器的登录文件。阅读及研究交接见 [PAPER_ACCESS.md](../PAPER_ACCESS.md)。
