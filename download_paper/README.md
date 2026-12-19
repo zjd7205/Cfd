@@ -1,6 +1,12 @@
 # 论文浏览器 · 按 DOI 查找单篇论文
 
-一个在 Windows 本机运行的控制页。用 Firefox 处理学校与 ResearchGate 访问，用 Edge 或 Chrome 的独立窗口在用户指定的网站内输入 DOI、查找 PDF。程序不监听网络端口，不读取系统浏览器的登录文件。阅读及研究交接见 [PAPER_ACCESS.md](../PAPER_ACCESS.md)。
+## 服务器版
+
+GPT 或 Codex 执行第三入口时，使用 [paper_server.py](paper_server.py)。服务器从脚本第 2 行读取固定检索页，在站内按 DOI 提交单篇查询，不访问用户电脑的 site.json。安装条件、授权范围和结果核对见 [PAPER_ACCESS.md 第 3 节](../PAPER_ACCESS.md)。仓库是公开的，配置中不得放账号、令牌或私有链接。
+
+## Windows 桌面版
+
+以下说明适用于在 Windows 本机运行的控制页。用 Firefox 处理学校与 ResearchGate 访问，用 Edge 或 Chrome 的独立窗口在用户指定的网站内输入 DOI、查找 PDF。程序不监听网络端口，不读取系统浏览器的登录文件。阅读及研究交接见 [PAPER_ACCESS.md](../PAPER_ACCESS.md)。
 
 ## 初次准备
 
@@ -41,7 +47,7 @@ git clone --depth 1 https://github.com/zjd7205/Cfd.git Cfd; if ($LASTEXITCODE -e
 
 遵守[平台条款](https://www.researchgate.net/terms-of-service)与[申请说明](https://help.researchgate.net/research-and-publications/discovering-and-requesting-research)。工具只打开搜索首页，不操作账号或发送消息。若 Firefox 安装在自定义位置，在 PowerShell 通过环境变量 PAPER_FIREFOX 指定 firefox.exe 完整路径，再运行启动器。
 
-## 03　在指定网站内填写 DOI
+## 03　在指定网站内填写 DOI（桌面版）
 
 1. 在顶部填 DOI 或 doi.org 论文链接。在第三栏填**带检索框的固定 HTTPS 首页**，例如你自己使用的网站入口。不要填下载直链、包含查询参数或密钥的 URL。程序不会向网址尾部拼 DOI。首页仅保存在用户主目录下的 `CfdPapers\site.json`，不会写入论文 CSV。
 2. 确认网站允许自动检索后，勾选复选框，点「保存并搜索 DOI」。程序优先匹配明确标注 DOI 的输入框，其次匹配搜索框。没有唯一目标时停止，默认提交方式为回车。若需要登录，先点「仅打开」，在临时窗口自行登录，单击搜索框，再切回控制页点「在已聚焦的框中重填」。退出整个程序后清除临时会话。
