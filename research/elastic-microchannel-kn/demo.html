@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>弹性壁与局部稀薄效应 · 等温空气</title>
+<style>
+:root{color-scheme:light dark;--font-size-base:16px;--foreground:light-dark(#102d38,#dbeef0);--muted:light-dark(#edf2f4,#263945);--viz-series-1:light-dark(#066d80,#75d8e2);--viz-series-2:light-dark(#ad4a12,#ffb574)}
+body{font:100%/1.6 system-ui,sans-serif;max-width:740px;margin:5vh auto;padding:0 20px;color:var(--foreground)}
+header{letter-spacing:.14em;color:var(--viz-series-1);font-size:.84rem}h3{font-size:1.45rem;margin:.45em 0}
+.viz-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:1rem 2rem}
+input,select{width:100%;font:inherit;accent-color:var(--viz-series-1);box-sizing:border-box;margin:.4rem 0 0;min-height:36px}
+output{font-variant-numeric:tabular-nums}select{border-radius:5px;padding:5px;color:inherit}
+#gas-gap-kn .text-small{font-size:.88rem}footer{border-top:1px solid;margin-top:1.5em;padding-top:.5em;font-size:.92rem}
+a{color:var(--viz-series-1)}@media(max-width:450px){#gas-gap-kn .text-small{font-size:.78rem}body{padding:0 10px}}
+</style>
+<header>方案 B　/　微通道气体　·　尺度估算</header>
+<div id="gas-gap-kn">
+<style>
+#gas-gap-kn {display:grid;gap:var(--font-size-base);color:var(--foreground)}
+#gas-gap-kn .entry {display:flex;align-items:baseline;justify-content:space-between;gap:.5em;flex-wrap:wrap}
+#gas-gap-kn .bands {display:grid;grid-template-columns:1fr 2fr 2fr 1fr;position:relative;margin:1.15em 0 2.4em;background:var(--muted)}
+#gas-gap-kn .bands span {text-align:center;padding:.7em 0;color:var(--foreground)}
+#gas-gap-kn .bands span:nth-child(2){background:color-mix(in srgb,var(--viz-series-1) 10%,transparent)}
+#gas-gap-kn .bands span:nth-child(3){background:color-mix(in srgb,var(--viz-series-2) 17%,transparent)}
+#gas-gap-kn .bands b {position:absolute;top:calc(100% + 1.15em);transform:translateX(-50%);font-weight:400}
+#gas-gap-kn .pin {position:absolute;left:50%;transform:translateX(-50%);height:0;width:0;border-left:6px solid transparent;border-right:6px solid transparent}
+#gas-gap-kn .before {top:-10px;border-top:10px solid var(--viz-series-1)}
+#gas-gap-kn .after {bottom:-10px;border-bottom:10px solid var(--viz-series-2)}
+#gas-gap-kn .beforekey {color:var(--viz-series-1)}
+#gas-gap-kn .afterkey {color:var(--viz-series-2)}
+#gas-gap-kn .key {display:flex;flex-wrap:wrap;justify-content:space-between;gap:.45em 1em}
+@media (prefers-reduced-motion:no-preference){#gas-gap-kn .pin{transition:left .15s ease-out}}
+</style>
+<h3>弹性壁收窄时的局部 Kn · 等温空气</h3>
+<div class="viz-controls">
+<label class="form-label"><span class="entry">初始绝对压力 <output class="tabular-nums" id="gpo"></output></span><input class="form-range" type="range" min="1" max="105" step="0.1" value="9" id="gp"></label>
+<label class="form-label"><span class="entry">初始间隙 <output class="tabular-nums" id="gho"></output></span><input class="form-range" type="range" min="5" max="150" step="0.5" value="10" id="gh"></label>
+</div>
+<div class="viz-controls">
+<label class="form-label"><span class="entry">间隙缩小幅度 <output class="tabular-nums" id="gao"></output></span><input class="form-range" type="range" min="0" max="90" step="1" value="25" id="ga"></label>
+<label class="form-label">局部压力响应<select id="gmode" class="form-select"><option value="vent">充分排气 · 近似恒压</option><option value="sealed">气体受困 · 等温密闭</option></select></label>
+</div>
+<div aria-live="polite" class="tabular-nums key"><span><span class="beforekey">▼</span> 初始 Kn <output id="gki"></output></span><span><span class="afterkey">▲</span> 收窄后 Kn <output id="gkf"></output></span></div>
+<div class="bands text-small" role="img" aria-label="按间隙计算的 Kn 对数标尺，分界值为 0.001、0.1 和 10">
+<span>连续</span><span>滑移</span><span>过渡</span><span>自由分子</span>
+<b style="left:16.6667%">0.001</b><b style="left:50%">0.1</b><b style="left:83.3333%">10</b>
+<i class="pin before"></i><i class="pin after"></i>
+</div>
+<div class="text-small tabular-nums" id="gdetail" aria-live="polite"></div>
+<script>
+(()=>{
+const root=document.getElementById('gas-gap-kn');
+const el=id=>root.querySelector('#'+id);
+const put=(id,t)=>{el(id).textContent=t};
+function show(){
+const p=+el('gp').value,h=+el('gh').value,a=+el('ga').value,ratio=1-a/100;
+const vent=el('gmode').value==='vent',p1=vent?p:p/ratio,h1=h*ratio;
+const k0=0.070*101.325/(p*h), k1=vent?k0/ratio:k0;
+const zone=k=>k<.001?'连续区':k<.1?'滑移区':k<10?'过渡区':'自由分子区';
+put('gpo',p.toFixed(1)+' kPa');put('gho',h.toFixed(1)+' μm');put('gao',a+'%');
+put('gki',k0.toPrecision(4)+' · '+zone(k0));put('gkf',k1.toPrecision(4)+' · '+zone(k1));
+const pos=k=>(Math.log10(k)+4)*100/6+'%';
+root.querySelector('.before').style.left=pos(k0);
+root.querySelector('.after').style.left=pos(k1);
+put('gdetail','收窄后间隙 '+h1.toFixed(2)+' μm　绝对压力 '+p1.toFixed(2)+' kPa　Kn 变化 '+(k1/k0).toFixed(2)+' 倍');
+}
+root.addEventListener('input',show);root.addEventListener('change',show);show();
+})();
+</script>
+</div>
+<footer>
+<p>横轴为 Kn 的对数刻度。常温空气取 101.325 kPa 时平均自由程约 0.070 μm。局部 Kn = 7.09275 / (p H)，p 为绝对压力（kPa），H 为全间隙（μm）。各区间为常用近似分界。</p>
+<p>充分排气时假设压力不变。密闭时假设壁面面积不变、等温，气体质量固定，pH 不变。真实通道内的压力响应需另求解。此页只比较两种假设，不能预测弹性波或瞬态流量。</p>
+<a href="https://doi.org/10.1017/jfm.2018.287">弹性微通道</a> · <a href="https://doi.org/10.3390/mi14071451">空气自由程与 Kn 分区</a>
+</footer>
+</html>
