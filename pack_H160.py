@@ -1,10 +1,13 @@
 import gzip, hashlib, shutil, tempfile, tarfile
 from pathlib import Path
+PART = 48 * 1024**2
+print('H160 pack v2: 48 MiB parts', flush=True)
+if Path('H160_T5.tar.gz').exists(): raise SystemExit('H160_T5.tar.gz already exists')
 with tempfile.TemporaryDirectory(dir='.') as tmp:
     root=Path(tmp)/'compressible-FSI'
     root.mkdir()
     shutil.copyfile(__file__,str(root/'pack_H160.py'))
-    (root/'README.md').write_text('# compressible-FSI\n\nH160 snapshots at step 800000, t=5. Each case preserves selected source and input paths, compressed diagnostic histories and final z0 partitions. No restart fields. Source reflects disk at collection time.\n')
+    (root/'README.md').write_text('# compressible-FSI\n\nH160 snapshots at step 800000, t=5. Each case preserves selected source and input paths, compressed diagnostic histories and final z0 partitions. No restart fields. For split histories run e.g. cat history_v05.csv.gz.part* | gzip -dc > history_v05.csv in the history directory. Source reflects disk at collection time.\n')
     (root/'publish.sh').write_text("""#!/bin/bash
 set -eu
 cd "$(dirname "$0")"
@@ -46,7 +49,19 @@ echo 'Verified main'
                 out=Path(str(out)+'.gz')
                 with p.open('rb') as a,gzip.open(str(out),'wb',compresslevel=3) as b: shutil.copyfileobj(a,b)
             else: shutil.copyfile(str(p),str(out))
-            if out.stat().st_size>=95*1024**2: raise SystemExit('Oversize '+str(out))
+            if out.stat().st_size > PART:
+                if not hist: raise SystemExit('Unexpected large source/input '+str(out))
+                digest=hashlib.sha256()
+                check=hashlib.sha256()
+                with out.open('rb') as stream:
+                    for i,block in enumerate(iter(lambda:stream.read(PART),b'')):
+                        part=Path(str(out)+'.part%06d'%i)
+                        part.write_bytes(block)
+                        digest.update(block)
+                        check.update(part.read_bytes())
+                if digest.digest()!=check.digest(): raise SystemExit('Split failed')
+                print(p, i+1, 'parts', flush=True)
+                out.unlink()
         print(tag,src,'F90',geom,'geometry',len(ranks),'ranks')
         if not src or not geom or ranks!=set(range(80)) or not (root/d/'opencfd2.in').exists(): raise SystemExit('Incomplete '+str(d))
     files=sorted(root.rglob('*'))
