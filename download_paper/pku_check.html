@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://stat.ripe.net; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>论文访问检查 · Paper Desk</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f8;color:#192f43;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+main{width:min(930px,94%);margin:28px auto}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin:0 0 18px}
+small{letter-spacing:2px;color:#116a63;font-weight:700;font-size:12px}
+h1,h2,p{margin:0}
+h1{font-size:28px;font-weight:650}
+h2{font-size:18px}
+p,.hint{color:#516679;font-size:14px}
+section{margin:12px 0;border:1px solid #d9e2e7;padding:20px 24px;border-radius:12px;background:white}
+b{display:inline-block;min-width:32px;color:#007569;font-size:14px}
+a{color:#0a6463;text-underline-offset:3px}
+nav{display:flex;gap:8px 18px;flex-wrap:wrap;margin-top:12px}
+label{font-size:14px;font-weight:600}
+input,button,select,textarea{font:inherit;border-radius:7px;padding:9px 12px;border:1px solid #b9cad3;color:inherit;background:white;max-width:100%}
+input{min-width:0;flex:1 1 300px}
+select{width:100%;display:block;font-size:14px;font-weight:400;margin-top:4px}
+button{cursor:pointer;white-space:nowrap;font-weight:600;font-size:14px}
+button:hover{background:#eef5f4}
+button.primary{color:white;background:#076c63;border-color:#076c63}
+button.primary:hover{background:#05564e}
+button:disabled{opacity:.56;cursor:default}
+:focus-visible{outline:3px solid #da9d3e;outline-offset:3px}
+.gap{margin-top:12px}
+.badge{display:inline-block;background:#e2eeef;padding:5px 12px;border-radius:6px;font-size:13px;color:#164f54}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+#next,#outcome{background:#f0f6f6;border-left:3px solid #3d9289;padding:10px 12px;margin:12px 0 6px;color:#154a4c}
+#next.warning,#outcome.warning{background:#fff5e5;color:#734407;border-color:#c68526}
+#notice{margin-top:7px;color:#855519}
+textarea{width:100%;resize:vertical;font-size:13px;margin-top:8px}
+summary{cursor:pointer;color:#0a6463;font-size:14px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}main{margin:15px auto}section{padding:15px}h1{font-size:24px}.row{gap:8px}input{flex-basis:100%}}
+</style>
+</head>
+<body>
+<main>
+<header><div><small>PAPER DESK</small><h1>论文访问检查</h1></div><span class="badge" id="mode">当前浏览器</span></header>
+<section>
+<div class="row"><h2><b>01</b>检查当前窗口的网络出口</h2><button id="probe">检测出口归属</button></div>
+<p class="gap">点击检测会向 RIPEstat 查询本窗口的公网 IP 和地址登记单位。只显示归属，不发送 DOI、登录信息或文件。也可跳过。</p>
+<p id="outcome" role="status">尚未检查。全局 VPN、TUN 和按网站分流都可能改变实际出口。</p>
+<nav>
+<a href="https://its.pku.edu.cn/" target="_blank" rel="noopener noreferrer">北大网络服务 · 查看 IP ↗</a>
+<a href="https://www.lib.pku.edu.cn/jsym/" target="_blank" rel="noopener noreferrer">图书馆校内外提示 ↗</a>
+<a href="https://its.pku.edu.cn/service_1_vpn.jsp" target="_blank" rel="noopener noreferrer">校外电子资源 VPN ↗</a>
+<a href="https://its.pku.edu.cn/service_1_carsi.jsp" target="_blank" rel="noopener noreferrer">CARSI ↗</a>
+</nav>
+</section>
+<section>
+<h2><b>02</b>在同一窗口查阅一篇论文</h2>
+<div class="row gap"><input id="doi" aria-label="DOI" autocomplete="off" spellcheck="false" placeholder="输入 DOI 或 https://doi.org/…"><button class="primary" id="open">打开论文 ↗</button></div>
+<div id="examples"></div>
+<p id="notice" role="status"></p>
+<p class="gap">查看出版商是否显示 Peking University。由本人打开全文，检查标题、首页、结论和页数。免费勘误、摘要和分享卡都不能替代目标正文。</p>
+<label>若使用分流软件，请在连接记录中核对实际出版商和 PDF 主机
+<select id="route"><option value="">未核实或不适用</option><option value="direct">目标连接均显示 DIRECT</option><option value="proxy">目标连接走代理</option><option value="mixed">各主机分流不同</option></select></label>
+<div class="grid">
+<label>出版社显示的机构<select id="institution">
+<option value="">尚未核实</option><option value="pku">显示 Peking University</option><option value="none">未显示机构</option><option value="other">显示其他机构</option></select></label>
+<label>本次实际结果<select id="access">
+<option value="">尚未核实</option><option value="pdf">已核对完整 PDF</option><option value="html">已核对在线全文</option><option value="card">只有摘要、分享卡或勘误</option><option value="login">No Access、登录或购买</option><option value="verify">还在安全验证</option><option value="deny">403 或明确拒绝</option><option value="rate">429 或要求稍后再试</option><option value="timeout">超时或加载不完整</option></select></label>
+</div>
+<div id="next" role="status"></div>
+<nav><a href="https://dbnav.lib.pku.edu.cn/" target="_blank" rel="noopener noreferrer">北大数据库导航 ↗</a><a href="https://www.lib.pku.edu.cn/3wxbz/36gjhjwxcd/index.htm" target="_blank" rel="noopener noreferrer">馆际互借与文献传递 ↗</a></nav>
+</section>
+<section>
+<div class="row"><h2><b>03</b>检查结果</h2><button id="copy">复制结果</button></div>
+<textarea aria-label="本次检查结果" readonly rows="4" id="report"></textarea>
+<p id="feedback" role="status">机构和全文结果来自你的选择。报告含 DOI，不含 IP、路径或凭据。关闭页面后不保留记录。</p>
+</section>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const args=new URLSearchParams(location.hash.slice(1));
+if(args.get('mode')==='direct') $('mode').textContent='独立窗口 · 已请求不使用浏览器代理';
+$('doi').value=args.get('doi')||'';
+const trials=new Map();
+let network='出口未核实', lastProbe=-Infinity;
+function doiValue(){
+  let d=$('doi').value.trim().replace(/^doi\s*[:：]\s*/i,'');
+  if(/^https?:\/\/(?:dx\.)?doi\.org\//i.test(d)){
+    try{d=decodeURIComponent(new URL(d).pathname.slice(1))}catch{return ''}
+  }
+  if(d.length>2048||!/^10\.\d{4,9}\/\S+$/i.test(d)||/[\u0000-\u001f\u007f-\u009f\\\ufffd]/.test(d)) return '';
+  if(/[?#&][^#?&=]*=/.test(d)||d.split('/').includes('..'))return '';
+  return d;
+}
+const label=id=>$(id).selectedOptions[0].textContent;
+function refresh(){
+  const d=doiValue(), k=d.toLowerCase(), attempt=trials.get(k), result=$('access').value;
+  const inst=$('institution').value;
+  const steps={
+    pdf:'请保留原件，用论文浏览器的「导入本地 PDF」登记。只有核对正文证据后才能记为已读。',
+    html:'记录正文的章节、图表和版本。若只需阅读，到此即可。',
+    card:'检查分享卡上的出版社只读链接，并核对原文和勘误的 DOI。',
+    login:inst==='pku'?'已显示北大。请在馆方数据库导航核对期刊或会议录、年份与订阅范围。':'先在出版商核对机构。校外可用支持该数据库的 CARSI，或北大 VPN 的「全网模式（电子资源）」。',
+    verify:'等待页面自己完成安全验证。出现交互时请本人处理，不要反复刷新。',
+    deny:'停止重复请求。单凭 403 无法判断原因，记录页面提示，必要时咨询图书馆。',
+    rate:'暂停访问，遵守站点给出的等待时间。本页不会自动重试。',
+    timeout:attempt&&attempt.n>=2?'已经重试过一次。请核对网络和馆藏，不再重复打开。':'仅在确实超时或页面未加载完整时，至少等待 45 秒再手动重试一次。',
+    '':'仅检测到北大网段不能证明订阅已生效。打开原文后在上方分别选择两项结果。'
+  };
+  $('next').textContent=steps[result];
+  $('next').classList.toggle('warning',!!result&&!['pdf','html'].includes(result));
+  $('open').textContent=attempt?'重试一次 ↗':'打开论文 ↗';
+  $('open').disabled=!!attempt&&(attempt.n>=2||result!=='timeout');
+  $('report').value=[$('mode').textContent+' · '+network, 'DOI '+(d||'未填写或无效')+' · 本页发起打开 '+(attempt?.n||0)+' 次',
+    '人工核对分流 '+label('route'), '人工核对机构 '+label('institution')+' · 正文 '+label('access')].join('\n');
+}
+function changeDoi(){
+  $('route').value=''; $('institution').value=''; $('access').value=''; $('notice').textContent='';
+  if(trials.has(doiValue().toLowerCase())) $('notice').textContent='本页已打开过这篇论文，请先回到原标签页检查。';
+  refresh();
+}
+$('doi').oninput=changeDoi;
+$('route').onchange=$('access').onchange=$('institution').onchange=refresh;
+$('open').onclick=()=>{
+  const d=doiValue();
+  if(!d){$('notice').textContent='请输入有效 DOI。';return}
+  const k=d.toLowerCase(), old=trials.get(k), now=performance.now();
+  if(old){
+    if(old.n>=2||$('access').value!=='timeout')return;
+    const left=Math.ceil((45000-(now-old.at))/1000);
+    if(left>0){$('notice').textContent='请再等 '+left+' 秒。不会自动刷新。';return}
+  }
+  const link=document.createElement('a');
+  link.href='https://doi.org/'+encodeURIComponent(d).replace(/%2F/ig,'/');
+  link.target='_blank'; link.rel='noopener noreferrer'; link.click();
+  trials.set(k,{at:now,n:(old?.n||0)+1});
+  $('route').value=''; $('institution').value=''; $('access').value='';
+  $('notice').textContent='已请求打开新标签。请回到这里记录实际结果。';
+  refresh();
+};
+async function lookup(path,signal){
+  const r=await fetch('https://stat.ripe.net/data/'+path,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',redirect:'error',signal});
+  if(!r.ok)throw new Error();
+  return (await r.json()).data;
+}
+$('probe').onclick=async()=>{
+  const now=performance.now(), wait=Math.ceil((45000-(now-lastProbe))/1000);
+  if(wait>0){$('outcome').textContent='请等待 '+wait+' 秒再检测。';return}
+  lastProbe=now;$('probe').disabled=true;
+  const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(),20000);
+  $('outcome').textContent='正在检查网络登记信息…';
+  network='出口待核实';refresh();
+  try{
+    const ip=(await lookup('whats-my-ip/data.json',ctrl.signal)).ip;
+    if(typeof ip!=='string'||!/^[\da-f:.]{3,45}$/i.test(ip))throw new Error();
+    const answer=await lookup('whois/data.json?resource='+encodeURIComponent(ip),ctrl.signal);
+    const fields=answer.records.flat().filter(x=>['netname','descr','orgname'].includes(String(x.key).toLowerCase()));
+    const pku=fields.some(x=>/^(?:PKU-CN|Peking University|北京大学)$/i.test(String(x.value).trim()));
+    const edu=fields.some(x=>/CERNET|China Education and Research Network/i.test(x.value));
+    network=(ip.includes(':')?'IPv6':'IPv4')+' · '+(pku?'登记为北京大学':edu?'教育网，未确认具体学校':fields.length?'未识别到北大登记':'地址登记信息不足');
+    $('outcome').textContent=network+'。仅反映访问 RIPEstat 的路径，仍需核对出版商授权。';
+    $('outcome').classList.toggle('warning',!pku);
+  } catch {
+    network='出口检测未完成';
+    $('outcome').textContent='未取得网络登记信息。可通过下方北大网络服务和出版商页面继续核对。';
+    $('outcome').classList.add('warning');
+  } finally{clearTimeout(timer);$('probe').disabled=false;refresh()}
+};
+$('copy').onclick=async()=>{
+  refresh();
+  try{await navigator.clipboard.writeText($('report').value);$('feedback').textContent='已复制检查结果。'}
+  catch{$('report').select();$('feedback').textContent='已选中检查结果，请按 Ctrl+C。'}
+};
+refresh();
+</script>
+</body>
+</html>

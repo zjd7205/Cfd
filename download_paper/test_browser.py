@@ -39,6 +39,21 @@ class Paths(unittest.TestCase):
         self.path = self.root / "fixture.pdf"
         make_pdf(self.path, DOI)
 
+    def test_local_checks_only_open_local_html_and_do_not_record_access(self):
+        desk = paper.Desk(MagicMock(), self.store)
+        with patch("paper.firefox", return_value="firefox"), patch("paper.subprocess.Popen") as popen, \
+                patch("paper.pku_local.launch_direct", return_value="started") as direct:
+            desk.act({"action": "pku_check"})
+            base = paper.pku_local.PAGE.as_uri()
+            popen.assert_called_once_with(["firefox", "-new-tab", base])
+            desk.act({"action": "pku_check", "doi": "https://doi.org/" + DOI + "?token=private"})
+            popen.assert_called_with(["firefox", "-new-tab", base + "#doi=10.1234%2Fexample"])
+            direct.assert_not_called()
+            self.assertEqual(desk.act({"action": "pku_direct", "doi": DOI}), "started")
+            direct.assert_called_once_with(DOI)
+            self.assertEqual(popen.call_count, 2)
+        self.assertEqual(self.store.rows(), [])
+
     def test_config(self):
         save_config(self.root, config(HOME, "#q", "#go"))
         self.assertEqual(read_config(self.root)["selector"], "#q")

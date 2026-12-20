@@ -154,17 +154,32 @@ class Store:
         reader = _reader(data)
         digest = hashlib.sha256(data).hexdigest()
         matched = False
+        pii_hint = False
+        boundary = r"(?=$|[\s,;)>\]]|[.](?:\s|$))"
         for i in range(min(3, len(reader.pages))):
             try:
                 body = (reader.pages[i].extract_text() or "").lower()
-                if re.search(re.escape(doi) + r"(?=$|[\s,;)>\]]|[.](?:\s|$))", body):
-                    matched = True
-                    break
             except Exception:
                 continue
+            # Some early Elsevier papers print only the PII. Keep strict DOI checks intact.
+            if i == 0 and re.fullmatch(r"10\.1016/s\d{4}-\d{3}[\dx]\(\d{2}\)\d{5}-[\dx]", doi):
+                pii_hint = bool(re.search(r"(?<!\w)" + re.escape(doi.split("/")[1]) + r"(?!\w)", body))
+            if len(reader.pages) == 1:
+                # Check BEFORE replacing a saved paper, even for manual imports.
+                flat = " ".join(body.split())
+                if "cambridge core share" in flat and "read this article for free" in flat:
+                    raise ValueError("这是 Cambridge Core Share 分享卡。请核对卡片链接的出版社域名，点击 Read this article for free 查阅正文。")
+                if (re.search(r"\b(correction|corrigendum|erratum)\b", flat)
+                        and re.search(re.escape(doi) + r"\.c[0-9]+" + boundary, flat)):
+                    raise ValueError("检测到目标 DOI 的单页勘误。请用勘误自身的 DOI 登记，另查原文。")
+            if re.search(re.escape(doi) + boundary, body):
+                matched = True
+                break
         if require_match and not matched:
             raise ValueError("候选文件前三页未检出完整 DOI。请在图形界面核实后再导入。")
         note = ("首页区域出现 DOI 字符串" if matched else "前三页未匹配 DOI") + "，请核对题名、版本及完整性。"
+        if pii_hint and not matched:
+            note = "首页 PII 与 DOI 后缀相符，未检出完整 DOI。请核对题名、作者和卷页。"
         path = self.root / "pdf" / (digest + ".pdf")
         if not path.exists():
             with _atomic(path, mode="wb") as f:

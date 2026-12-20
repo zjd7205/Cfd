@@ -83,9 +83,22 @@ git clone --depth 1 https://github.com/zjd7205/Cfd.git Cfd; if ($LASTEXITCODE -e
 | 还开启了 Clash Verge Rev 的 TUN | 在规则模式下，右键当前订阅 → 编辑规则 → 前置规则，添加 `PROCESS-NAME,firefox.exe,DIRECT` 并保存。可参考 [YAML 片段](firefox-direct.yaml)。保留其他已有规则。在连接记录中核实 Firefox 是否命中 DIRECT。 |
 | 校外 | 普通直连使用所在地网络。优先尝试 [CARSI](https://its.pku.edu.cn/service_1_carsi.jsp)。必须使用校园 IP 时，按[北大计算中心说明](https://its.pku.edu.cn/service_1_vpn.jsp)选择「全网模式（电子资源）」。仅选「北大内网」无法把外部期刊切到校园出口。注意全网模式可能影响其他应用。 |
 
-规则对全部 Firefox 窗口生效。程序不修改代理、VPN、系统路由和浏览器偏好。若不再需要，删除新增规则并恢复原 Firefox 代理选项即可。参考 [Firefox 代理设置](https://support.mozilla.org/en-US/kb/connection-settings-firefox) 和 [Clash Verge 规则](https://www.clashverge.dev/guide/rules.html)。
+手动设置的进程规则对全部 Firefox 窗口生效。程序不修改系统代理、VPN、系统路由或原浏览器配置。若不再需要手动规则，删除新增规则并恢复原 Firefox 代理选项即可。参考 [Firefox 代理设置](https://support.mozilla.org/en-US/kb/connection-settings-firefox) 和 [Clash Verge 规则](https://www.clashverge.dev/guide/rules.html)。
 
 使用已知学校订阅年份内的非开放论文检验。点「打开期刊」并在 Firefox 核实 Peking University 机构标识和全文权限。随后打开同一平台另一篇已订文章，检查登录能否复用。保持同一常规浏览器配置，避免退出时自动清理需复用的站点数据。会话过期仍须重新认证。根据[北大管理办法第五、六条](https://its.pku.edu.cn/download/pkulibglbf.pdf)，订阅文献由本人正常查阅下载，再点「导入本地 PDF」。
+
+<a id="local-check"></a>
+
+### 本地对照检查
+
+1. **先用原窗口。** 点「当前 Firefox 检查」，或把解压后的 [pku_check.html](pku_check.html) 拖进平时能读论文的浏览器。独立使用 HTML 不需要安装程序。填入 DOI 后点击「打开论文」，在新标签核对机构、正文和 PDF。已有可用的文件，无须再下载。主界面「刷新清单」只重读本地记录。
+2. **有疑问时再对照。** 点「独立直连检查」，或在 Windows 双击 [pku_direct.cmd](pku_direct.cmd)。同目录须保留 [pku_local.py](pku_local.py) 和检查页。只需 Python 3.10+ 标准库，优先 Firefox，找不到或启动进程失败时尝试 Edge。新窗口使用临时配置，要求浏览器不走代理，不继承原来的 Cookie、登录或扩展。用完先关闭独立窗口，再关启动器。程序会尝试清理本次临时目录，文件占用或提前退出时可能保留在 `%LOCALAPPDATA%\Temp\CfdPku-*`。
+3. **在同一窗口逐项核实。** 「检测出口归属」可跳过。点击后检查页向 [RIPEstat](https://stat.ripe.net/) 查询该请求的公网 IP，再向同一服务查询该 IP 的登记单位，不发送 DOI、浏览器凭据或文件。按站点分流时，查看分流软件中出版商及 PDF 主机的实际连接。登记为教育网不等于北大，DIRECT 不排除系统 VPN 或 TUN。也可用[北大网络服务](https://its.pku.edu.cn/)辅助判断。
+4. **判断差异。** 原窗口成功而临时窗口失败，先检查登录状态，两个窗口的会话本来就不同。若两边均显示北大且同平台已订文献可读，单篇仍显示 No Access，核查资源类型、卷年和具体授权。校外想保留本地出口时，先核实平台是否支持 CARSI。有需要时使用[文献传递](https://www.lib.pku.edu.cn/3wxbz/36gjhjwxcd/index.htm)。
+
+页面不会自动访问期刊或后台刷新。单个检查页内，同一 DOI 仅在选了「超时或加载不完整」且等待至少 45 秒后可再手动打开一次。验证、拒绝、限流、登录或购买提示均停止重复打开。等候时间以站点更严格的要求为准。切换或重载页面会重置计数。检查报告包含 DOI 和手动选择的结果，不保存 IP，请勿公开报告。
+
+导入时会检查可提取文字的单页 Cambridge Core Share 分享卡，以及带目标 DOI 加 `.c数字` 标识的单页勘误。识别到时保留原记录，提示查阅出版商链接或按勘误 DOI 单独登记。早期 Elsevier 论文可能仅印有 PII。工具会提示首页 PII 是否匹配相应格式的 DOI 后缀，严格下载校验仍要求完整 DOI。仍需人工核对正文和版本。
 
 ## 02　ResearchGate
 

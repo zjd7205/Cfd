@@ -13,7 +13,7 @@ from paper_store import MAX_BYTES, Store, normalize_doi
 DOI = "10.1234/example"
 
 
-def make_pdf(path, body="", encrypted=False):
+def make_pdf(path, body="", encrypted=False, *, single=False):
     writer = PdfWriter()
     page = writer.add_blank_page(600, 750)
     if body:
@@ -23,7 +23,8 @@ def make_pdf(path, body="", encrypted=False):
         stream = DecodedStreamObject()
         stream.set_data(f"BT /F1 12 Tf 72 720 Td ({body}) Tj ET".encode())
         page[N("/Contents")] = stream
-        writer.add_blank_page(600, 750)
+        if not single:
+            writer.add_blank_page(600, 750)
     if encrypted:
         writer.encrypt("test")
     with path.open("wb") as f:
@@ -48,6 +49,28 @@ class StoreTest(unittest.TestCase):
         for raw in ("", None, "10.2/x", "10.1234/x y", "https://wrong.invalid/" + DOI):
             with self.assertRaises(ValueError):
                 normalize_doi(raw)
+
+    def test_one_page_share_and_correction_do_not_replace_paper(self):
+        make_pdf(self.path, DOI)
+        saved = self.store.ingest(DOI, self.path, "test")
+        for text, message in ((DOI + " Cambridge Core Share Read this article for free", "分享卡"),
+                              ("Correction Notice " + DOI + ".c1", "勘误")):
+            make_pdf(self.path, text, single=True)
+            for strict in (False, True):
+                with self.assertRaisesRegex(ValueError, message):
+                    self.store.ingest(DOI, self.path, "test", require_match=strict)
+                self.assertEqual(self.store.rows(), [saved])
+        correction = self.store.ingest(DOI + ".c1", self.path, "test", require_match=True)
+        self.assertEqual(correction["pages"], 1)
+        self.assertEqual(len(self.store.rows()), 2)
+
+    def test_pii_hint_is_not_a_strict_match(self):
+        pii = "S0000-0000(99)00001-X"
+        doi = "10.1016/" + pii
+        make_pdf(self.path, pii + "/FLA")
+        with self.assertRaisesRegex(ValueError, "完整 DOI"):
+            self.store.ingest(doi, self.path, "test", require_match=True)
+        self.assertIn("PII", self.store.ingest(doi, self.path, "test")["note"])
 
     def test_progress(self):
         self.store.record(DOI, "等待", "测试", "=1+2")

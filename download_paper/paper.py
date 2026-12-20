@@ -11,6 +11,7 @@ from urllib.parse import quote
 
 from playwright.sync_api import Error, sync_playwright
 
+import pku_local
 from paper_store import Store, normalize_doi
 from site_browser import SiteSession, config, read_config, save_config
 
@@ -85,6 +86,12 @@ class Desk:
 
     def act(self, request):
         action = request["action"]
+        if action == "pku_check":
+            url = pku_local.page_url(request.get("doi", ""))
+            subprocess.Popen([firefox(), "-new-tab", url])
+            return "已请求常用 Firefox 打开本地检查页。点击检测才会查询出口。"
+        if action == "pku_direct":
+            return pku_local.launch_direct(request.get("doi", ""))
         if action in ("carsi", "ill"):
             url = ("https://its.pku.edu.cn/service_1_carsi.jsp" if action == "carsi" else
                    "https://www.lib.pku.edu.cn/3wxbz/36gjhjwxcd/index.htm")

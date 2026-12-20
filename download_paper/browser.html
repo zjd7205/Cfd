@@ -99,6 +99,11 @@ footer{margin-top:12px}
         <div><h2><span class="num">01</span>北大期刊访问</h2><p class="hint">在专用 Firefox 确认机构权限。</p></div>
         <button data-action="pku">打开期刊 ↗</button>
       </div>
+      <div class="actions tight">
+        <button data-action="pku_check">当前 Firefox 检查</button>
+        <button data-action="pku_direct">独立直连检查</button>
+      </div>
+      <p class="hint desc">独立窗口使用临时配置，关闭浏览器代理，不继承登录。系统 VPN 和 TUN 仍可能接管流量。</p>
       <div class="route">
         <div><h2><span class="num">02</span>ResearchGate</h2><p class="hint">在搜索框粘贴 DOI，自行查看或申请。</p></div>
         <button data-action="rg">复制并打开 ↗</button>
@@ -158,7 +163,7 @@ footer{margin-top:12px}
         <option value="all">全部记录</option><option value="missing">缺 PDF</option>
         <option value="pdf">有 PDF</option><option value="text">已导出文本</option>
       </select>
-      <button data-action="refresh">刷新</button>
+      <button data-action="refresh">刷新清单</button>
     </div>
   </div>
   <div id="table">
@@ -286,7 +291,7 @@ async function copyDOI(quiet=false) {
 function run(action) {
   if (busy) return;
   const obj = {action,doi:current()};
-  if (!obj.doi && !['save','folder','refresh','carsi','ill'].includes(action)) {
+  if (!obj.doi && !['save','folder','refresh','carsi','ill','pku_check','pku_direct'].includes(action)) {
     $('doi').focus(); return message('请先输入 DOI。', true);
   }
   if (['save','open','search'].includes(action)) {
