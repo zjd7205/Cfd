@@ -8,11 +8,9 @@ Some vibe-coding CFD works
 
 ## GPU / HPC 学习与研究
 
-- [学习入口](learning/README.md)：现有积累、协作方式与同步规则。
-- [培养计划 v2](learning/PLAN.md)：课题牵引的 GPU 应用分析与性能优化，首期 2026-12-14—2027-01-10。
-- [当前进度](learning/PROGRESS.md)：已完成、待核验与下一步。
-- [文献索引](learning/gpu_hpc/READING.md)与[当前任务](learning/gpu_hpc/TASK.md)。
-
+- [个人职业发展](learning/CAREER.md)汇总 GPU 科学计算、工业 CFD 与热仿真岗位，列出企业需求及对应的项目证据。
+- [培养计划 v3](learning/PLAN.md)安排 GPU-SEM、多 GPU CFD、工业热仿真三个项目与独立能力考核。
+- [学习入口](learning/README.md) · [当前进度](learning/PROGRESS.md) · [当前任务](learning/gpu_hpc/TASK.md) · [文献索引](learning/gpu_hpc/READING.md)
 
 ## 多模型协作流程
 
