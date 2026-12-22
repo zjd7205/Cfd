@@ -9,7 +9,7 @@ Some vibe-coding CFD works
 ## GPU / HPC 学习与研究
 
 - [个人职业发展](learning/CAREER.md)汇总 GPU 科学计算、工业 CFD 与热仿真岗位，列出企业需求及对应的项目证据。
-- [培养计划 v3](learning/PLAN.md)安排 GPU-SEM、多 GPU CFD、工业热仿真三个项目与独立能力考核。
+- [培养计划 v3.1](learning/PLAN.md)安排 GPU-SEM、多 GPU CFD 和工业热仿真三个项目。先按[预习与复习方法](learning/STUDY.md)学习，再做独立考核。
 - [学习入口](learning/README.md) · [当前进度](learning/PROGRESS.md) · [当前任务](learning/gpu_hpc/TASK.md) · [文献索引](learning/gpu_hpc/READING.md)
 
 ## 多模型协作流程
