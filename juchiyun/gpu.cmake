@@ -1,0 +1,33 @@
+# Pass -DJUCHIYUN_GPU=<model> before -C /path/to/gpu.cmake.
+# One build tree per target. Keep the AOT and OCCA JIT architectures together.
+string(TOUPPER "${JUCHIYUN_GPU}" _gpu)
+if(_gpu STREQUAL "V100")
+  set(_sm 70)
+elseif(_gpu STREQUAL "A100" OR _gpu STREQUAL "A30")
+  set(_sm 80)
+elseif(_gpu STREQUAL "P100")
+  set(_sm 60)
+else()
+  message(FATAL_ERROR "Select V100, A100, A30 or legacy P100 with -DJUCHIYUN_GPU before -C")
+endif()
+
+if(DEFINED CMAKE_CUDA_ARCHITECTURES AND NOT "${CMAKE_CUDA_ARCHITECTURES}" STREQUAL "${_sm}")
+  message(FATAL_ERROR "Conflicting CUDA architecture. Use a fresh build directory and remove hard-coded targets.")
+endif()
+set(CMAKE_CUDA_ARCHITECTURES "${_sm}" CACHE STRING "CUDA target for this build")
+
+# Supply only non-architecture flags here, matching the numerical baseline.
+set(JUCHIYUN_OCCA_FLAGS "-O3 -lineinfo" CACHE STRING "Common OCCA CUDA flags")
+if(JUCHIYUN_OCCA_FLAGS MATCHES "(-arch|-code|-gencode|sm_[0-9]|compute_[0-9])")
+  message(FATAL_ERROR "Remove architecture flags from JUCHIYUN_OCCA_FLAGS")
+endif()
+set(_jit "${JUCHIYUN_OCCA_FLAGS} -arch=sm_${_sm}")
+if(DEFINED OCCA_CUDA_COMPILER_FLAGS AND NOT "${OCCA_CUDA_COMPILER_FLAGS}" STREQUAL "${_jit}")
+  message(FATAL_ERROR "Conflicting OCCA flags. Check the baseline and use a fresh build directory.")
+endif()
+set(OCCA_CUDA_COMPILER_FLAGS "${_jit}" CACHE STRING "Compiler flags for CUDA JIT kernels")
+if(NEKRS_BUILD_FLOAT)
+  message(FATAL_ERROR "This example requires FP64. Check NEKRS_BUILD_FLOAT.")
+endif()
+set(NEKRS_BUILD_FLOAT OFF CACHE BOOL "Use double precision for dfloat")
+message(STATUS "${_gpu} -> sm_${_sm} | OCCA: ${_jit}")
